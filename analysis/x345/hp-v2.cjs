@@ -29,9 +29,13 @@ function update(state, block, reference) {
   const maxHP = 100 - 30 * (1 - Math.exp(-cumulativeCost / 75))
 
   // Motion-only credit is provisional. Gate on independent position displacement.
+  const recoveryCost = reference.missingRecoveryCost ?? cost
+  if (!Number.isFinite(recoveryCost) || recoveryCost < 0 || recoveryCost > 5) {
+    throw new Error('Invalid recovery cost')
+  }
   const estimated = !paired && Number.isFinite(block.distance) &&
-    block.distance >= 0 && block.distance < 0.5 && block.stopShare >= 0.6 && cost < 1
-  const credit = estimated ? 2 * block.stopShare * (1 - cost) : 0
+    block.distance >= 0 && block.distance < 0.5 && block.stopShare >= 0.6 && recoveryCost < 1
+  const credit = estimated ? 2 * block.stopShare * (1 - recoveryCost) : 0
   const recovery = paired ? previous.recovery : credit
   const raw = state.hp - cost - extra + recovery
   const hp = Math.min(maxHP, Math.max(0, raw))
